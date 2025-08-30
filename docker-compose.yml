@@ -1,0 +1,90 @@
+version: '3.8'
+services:
+  # MongoDB Database
+  mongo:
+    image: mongo:6.0
+    container_name: himkosi-mongo
+    restart: always
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=admin
+      - MONGO_INITDB_ROOT_PASSWORD=himkosi123
+      - MONGO_INITDB_DATABASE=himkosi
+    volumes:
+      - mongo-data:/data/db
+    ports:
+      - "27017:27017"
+    networks:
+      - himkosi-network
+
+  # Node.js Backend API
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: himkosi-backend
+    restart: always
+    depends_on:
+      - mongo
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+      - MONGO_URI=mongodb://admin:himkosi123@mongo:27017/himkosi?authSource=admin
+      - JWT_SECRET=${JWT_SECRET:-himkosi_super_secure_jwt_secret}
+      - CLIENT_URL=${CLIENT_URL:-https://himkosi.netlify.app}
+      - WAHA_URL=http://waha:3000
+      - WHATSAPP_SESSION=default
+      - WHATSAPP_ADMIN_PHONE=${WHATSAPP_ADMIN_PHONE:-919876543210}
+      - WHATSAPP_ENABLED=true
+      - FARMSTAY_NAME=Himkosi Farmstay
+      - FARMSTAY_ADDRESS=Village Himkosi, Uttarakhand
+      - FARMSTAY_PHONE=${FARMSTAY_PHONE:-+91-9876543210}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - himkosi-network
+
+  # WhatsApp Integration (WAHA)
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: himkosi-waha
+    restart: always
+    environment:
+      - WHATSAPP_HOOK_URL=http://backend:8080/api/webhooks/whatsapp
+      - WHATSAPP_HOOK_EVENTS=message,message.any
+      - WHATSAPP_DEFAULT_ENGINE=WEBJS
+      - WHATSAPP_START_SESSION=default
+    volumes:
+      - waha-files:/app/files
+      - waha-sessions:/app/.sessions
+    ports:
+      - "3000:3000"
+    networks:
+      - himkosi-network
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: himkosi-nginx
+    restart: always
+    depends_on:
+      - backend
+      - waha
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - /var/log/nginx:/var/log/nginx
+    networks:
+      - himkosi-network
+
+networks:
+  himkosi-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  waha-files:
+  waha-sessions:
