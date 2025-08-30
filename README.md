@@ -30,9 +30,7 @@ Himkosi is a production-ready food ordering platform featuring:
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+ 
-- MongoDB (local or Atlas)
-- Docker (for WhatsApp integration)
+- Docker
 
 ### 1. Backend Setup
 ```bash

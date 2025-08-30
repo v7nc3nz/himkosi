@@ -20,17 +20,56 @@ connectDB();
 app.use(helmet());
 
 // CORS
-app.use(cors({
-  origin: (origin, callback) => {
-    const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173').split(',');
-    if (!origin || allowedOrigins.some(allowed => origin.includes(allowed.trim()))) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  credentials: true
-}));
+const corsOptions = {
+    origin: function (origin, callback) {
+        console.log('🌐 CORS check - Origin:', origin);
+
+        // Allow requests with no origin (mobile apps, Postman, etc.)
+        if (!origin) {
+            console.log('✅ No origin - allowing request');
+            return callback(null, true);
+        }
+
+        const allowedOrigins = [
+            'http://localhost:5173',
+            'http://127.0.0.1:5173',
+            'http://localhost:3000',
+            'http://localhost:8080',
+            process.env.CLIENT_URL
+        ].filter(Boolean);
+
+        console.log(' Allowed origins:', allowedOrigins);
+        console.log(' Request origin:', origin);
+
+        if (allowedOrigins.includes(origin)) {
+            console.log('✅ Origin allowed');
+            callback(null, true);
+        } else {
+            // For development, allow all localhost origins
+            if (origin && (origin.includes('localhost') || origin.includes('127.0.0.1'))) {
+                console.log('✅ Localhost origin - allowing for development');
+                callback(null, true);
+            } else {
+                console.log('❌ Origin not allowed:', origin);
+                callback(new Error('Not allowed by CORS'));
+            }
+        }
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-Requested-With',
+        'Accept',
+        'Origin',
+        'Cache-Control',
+        'Pragma'
+    ]
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // Body parsing
 app.use(express.json({ limit: '10mb' }));

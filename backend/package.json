@@ -7,7 +7,6 @@
     "dev": "nodemon src/app.js",
     "start": "node src/app.js",
     "seed": "node ../database/seed.js",
-
     "docker:build": "docker-compose build",
     "docker:up": "docker-compose up -d",
     "docker:up:logs": "docker-compose up",
@@ -17,7 +16,6 @@
     "docker:logs:backend": "docker-compose logs -f backend",
     "docker:ps": "docker-compose ps",
     "docker:clean": "docker-compose down -v --remove-orphans",
-
     "deploy": "npm run docker:down && npm run docker:build && npm run docker:up",
     "deploy:fresh": "npm run docker:clean && npm run docker:build && npm run docker:up"
   },

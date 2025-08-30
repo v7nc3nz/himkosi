@@ -50,6 +50,7 @@ const printOrderBill = (order) => {
         <p><strong>Date & Time:</strong> ${orderDate}</p>
         <p><strong>Customer:</strong> ${order.contact?.name || 'N/A'}</p>
         <p><strong>Phone:</strong> ${order.contact?.phone || 'N/A'}</p>
+        <p><strong>Room number:</strong> ${order.contact?.address || 'N/A'}</p>
       </div>
       <table>
         <thead>

@@ -11,7 +11,6 @@ export default function Admin() {
   const [menuItems, setMenuItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [stats, setStats] = useState({});
-  const [whatsappStatus, setWhatsappStatus] = useState({});
   const [loading, setLoading] = useState(true);
 
   // Admin role verification
@@ -47,13 +46,6 @@ export default function Admin() {
 
       setStats(statsRes.data || {});
 
-      // Check WhatsApp status
-      try {
-        const whatsappRes = await api.get('/admin/whatsapp/status');
-        setWhatsappStatus(whatsappRes.data);
-      } catch (e) {
-        setWhatsappStatus({ connected: false, error: 'Service unavailable' });
-      }
     } catch (e) {
       console.error('Failed to load admin data:', e);
     } finally {
@@ -71,20 +63,6 @@ export default function Admin() {
     }
   };
 
-  const testWhatsApp = async () => {
-    const phone = prompt('Enter phone number (with country code):');
-    if (!phone) return;
-
-    try {
-      await api.post('/admin/whatsapp/test', {
-        phone,
-        message: 'Test message from Himkosi Farmstay Admin'
-      });
-      alert('Test WhatsApp message sent successfully!');
-    } catch (e) {
-      alert('Failed to send test message: ' + e.response?.data?.error || e.message);
-    }
-  };
 
   useEffect(() => {
     loadData();
@@ -95,7 +73,6 @@ export default function Admin() {
     { id: 'dashboard', name: '📊 Dashboard', icon: '📊' },
     { id: 'orders', name: '🧾 Order Management', icon: '🧾' },
     { id: 'menu', name: '🍽️ Menu & Categories', icon: '🍽️' },
-    { id: 'whatsapp', name: '📱 WhatsApp', icon: '📱' },
     { id: 'analytics', name: '📈 Analytics', icon: '📈' }
   ];
 
@@ -107,8 +84,7 @@ export default function Admin() {
         return <OrdersTab orders={orders} loading={loading} onStatusUpdate={handleStatusUpdate} />;
       case 'menu':
         return <MenuTab menuItems={menuItems} categories={categories} onReload={loadData} />;
-      case 'whatsapp':
-        return <WhatsAppTab status={whatsappStatus} onTest={testWhatsApp} />;
+
       case 'analytics':
         return <AnalyticsTab stats={stats} orders={orders} />;
       default:
@@ -1175,51 +1151,6 @@ const MenuTab = ({ menuItems, categories, onReload }) => {
   );
 };
 
-// WhatsApp Tab Component
-const WhatsAppTab = ({ status, onTest }) => (
-  <div style={{ padding: '2rem' }}>
-    <h2 style={{ marginBottom: '2rem', color: '#007bff' }}>📱 WhatsApp Integration</h2>
-
-    <div style={{
-      display: 'grid',
-      gap: '2rem',
-      gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))'
-    }}>
-      <div style={{ padding: '1.5rem', background: '#f8f9fa', borderRadius: '8px', border: '1px solid #ddd' }}>
-        <h3 style={{ marginBottom: '1rem', color: '#25d366' }}>Connection Status</h3>
-        <div style={{
-          padding: '1rem',
-          background: status.connected ? '#d4edda' : '#f8d7da',
-          borderRadius: '4px',
-          marginBottom: '1rem'
-        }}>
-          <strong>{status.connected ? '✅ Connected' : '❌ Disconnected'}</strong>
-          {status.error && <div style={{ fontSize: '0.9rem', color: '#666' }}>{status.error}</div>}
-        </div>
-        <p><strong>Enabled:</strong> {status.enabled ? 'Yes' : 'No'}</p>
-        <p><strong>WAHA URL:</strong> {status.wahaUrl || 'Not configured'}</p>
-      </div>
-
-      <div style={{ padding: '1.5rem', background: '#f8f9fa', borderRadius: '8px', border: '1px solid #ddd' }}>
-        <h3 style={{ marginBottom: '1rem', color: '#25d366' }}>Test WhatsApp</h3>
-        <p style={{ marginBottom: '1rem', color: '#666' }}>Send a test message to verify WhatsApp integration</p>
-        <button
-          onClick={onTest}
-          style={{
-            padding: '0.75rem 1.5rem',
-            background: '#25d366',
-            color: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: 'pointer'
-          }}
-        >
-          Send Test Message
-        </button>
-      </div>
-    </div>
-  </div>
-);
 
 // Analytics Tab Component
 const AnalyticsTab = ({ stats, orders }) => (
@@ -1309,6 +1240,7 @@ const OrdersTable = ({ orders, onStatusUpdate }) => (
         <tr style={{ background: '#f8f9fa' }}>
           <th style={{ padding: '12px 8px', textAlign: 'left', border: '1px solid #ddd' }}>Order ID</th>
           <th style={{ padding: '12px 8px', textAlign: 'left', border: '1px solid #ddd' }}>Customer</th>
+          <th style={{ padding: '12px 8px', textAlign: 'left', border: '1px solid #ddd' }}>Items</th>
           <th style={{ padding: '12px 8px', textAlign: 'left', border: '1px solid #ddd' }}>Date</th>
           <th style={{ padding: '12px 8px', textAlign: 'left', border: '1px solid #ddd' }}>Status</th>
           <th style={{ padding: '12px 8px', textAlign: 'right', border: '1px solid #ddd' }}>Total</th>
@@ -1324,8 +1256,20 @@ const OrdersTable = ({ orders, onStatusUpdate }) => (
             <td style={{ padding: '12px 8px', border: '1px solid #ddd' }}>
               <div>
                 <strong>{order.contact?.name}</strong><br />
-                <small>{order.contact?.phone}</small>
+                <small>{order.contact?.phone}</small><br />
+                <small>{order.contact?.address || 'N/A'}</small>
               </div>
+            </td>
+            <td style={{ padding: '12px 8px', border: '1px solid #ddd' }}>
+                {order.items?.length ? (
+                    <ul style={{ margin: 0, paddingLeft: '1rem' }}>
+                      {order.items.map((item, i) => (
+                        <li key={i}>
+                          {item.item?.name || 'Item'} × {item.qty}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : 'No items'}
             </td>
             <td style={{ padding: '12px 8px', border: '1px solid #ddd' }}>
               {new Date(order.createdAt).toLocaleDateString('en-IN')}

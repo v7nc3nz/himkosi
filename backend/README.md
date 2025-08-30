@@ -71,4 +71,8 @@ npm ci --production
 pm2 start src/app.js --name himkosi-api
 ```
 
+
+docker
+docker-compose up -d --build
+
 Configure Nginx reverse proxy and SSL certificate.
